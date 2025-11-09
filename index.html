@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .editor-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .editor-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .panel-header h2 {
+            color: #667eea;
+            font-size: 1.3em;
+        }
+
+        .language-select {
+            padding: 8px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 0.9em;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .language-select:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        textarea {
+            width: 100%;
+            height: 400px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .output {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            min-height: 400px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            padding: 0 30px 30px 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .run-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .run-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .clear-btn {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .clear-btn:hover {
+            background: #d0d0d0;
+            transform: translateY(-2px);
+        }
+
+        .error {
+            color: #e74c3c;
+        }
+
+        .success {
+            color: #27ae60;
+        }
+
+        @media (max-width: 768px) {
+            .editor-section {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            textarea, .output {
+                height: 300px;
+                min-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💻 Code Editor</h1>
+            <p>Write and execute your code in real-time</p>
+        </div>
+
+        <div class="editor-section">
+            <div class="editor-panel">
+                <div class="panel-header">
+                    <h2>Code Input</h2>
+                    <select class="language-select" id="language">
+                        <option value="javascript">JavaScript</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                    </select>
+                </div>
+                <textarea id="codeInput" placeholder="// Write your code here...
+console.log('Hello, World!');
+
+// Try some examples:
+// - Variables and operations
+// - Functions
+// - Loops and conditionals
+// - Array methods
+
+const greet = (name) => `Hello, ${name}!`;
+console.log(greet('Developer'));"></textarea>
+            </div>
+
+            <div class="editor-panel">
+                <div class="panel-header">
+                    <h2>Output</h2>
+                </div>
+                <div class="output" id="output">Ready to execute code...</div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="run-btn" onclick="runCode()">▶ Run Code</button>
+            <button class="clear-btn" onclick="clearAll()">🗑 Clear All</button>
+        </div>
+    </div>
+
+    <script>
+        const codeInput = document.getElementById('codeInput');
+        const output = document.getElementById('output');
+        const languageSelect = document.getElementById('language');
+
+        // Override console methods to capture output
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        function runCode() {
+            const code = codeInput.value;
+            const language = languageSelect.value;
+            output.innerHTML = '';
+
+            if (!code.trim()) {
+                output.innerHTML = '<span class="error">Error: No code to execute!</span>';
+                return;
+            }
+
+            try {
+                if (language === 'javascript') {
+                    executeJavaScript(code);
+                } else if (language === 'html') {
+                    executeHTML(code);
+                } else if (language === 'css') {
+                    output.innerHTML = '<span class="success">CSS code preview is not supported in this mode.\nTry HTML mode to see CSS in action!</span>';
+                }
+            } catch (error) {
+                output.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+            }
+        }
+
+        function executeJavaScript(code) {
+            const logs = [];
+
+            // Temporarily override console methods
+            console.log = (...args) => {
+                logs.push(args.map(arg => formatOutput(arg)).join(' '));
+            };
+            console.error = (...args) => {
+                logs.push('<span class="error">Error: ' + args.map(arg => formatOutput(arg)).join(' ') + '</span>');
+            };
+            console.warn = (...args) => {
+                logs.push('<span style="color: orange;">Warning: ' + args.map(arg => formatOutput(arg)).join(' ') + '</span>');
+            };
+
+            try {
+                // Execute the code
+                eval(code);
+
+                if (logs.length === 0) {
+                    output.innerHTML = '<span class="success">Code executed successfully! (No console output)</span>';
+                } else {
+                    output.innerHTML = logs.join('\n');
+                }
+            } catch (error) {
+                output.innerHTML = `<span class="error">Error: ${error.message}\n${error.stack}</span>`;
+            } finally {
+                // Restore original console methods
+                console.log = originalLog;
+                console.error = originalError;
+                console.warn = originalWarn;
+            }
+        }
+
+        function executeHTML(code) {
+            const iframe = document.createElement('iframe');
+            iframe.style.width = '100%';
+            iframe.style.height = '100%';
+            iframe.style.border = 'none';
+            iframe.style.borderRadius = '12px';
+
+            output.innerHTML = '';
+            output.appendChild(iframe);
+
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            iframeDoc.open();
+            iframeDoc.write(code);
+            iframeDoc.close();
+        }
+
+        function formatOutput(value) {
+            if (typeof value === 'object' && value !== null) {
+                try {
+                    return JSON.stringify(value, null, 2);
+                } catch {
+                    return String(value);
+                }
+            }
+            return String(value);
+        }
+
+        function clearAll() {
+            codeInput.value = '';
+            output.innerHTML = 'Ready to execute code...';
+        }
+
+        // Add keyboard shortcut (Ctrl/Cmd + Enter to run)
+        codeInput.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                runCode();
+            }
+        });
+    </script>
+</body>
+</html>
